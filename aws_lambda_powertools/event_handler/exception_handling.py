@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from aws_lambda_powertools.shared.types import AnyCallableT
+
 
 class ExceptionHandlerManager:
     """
@@ -33,11 +35,14 @@ class ExceptionHandlerManager:
             result = handler(e)
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize an empty dictionary to store exception handlers."""
         self._exception_handlers: dict[type[Exception], Callable] = {}
 
-    def exception_handler(self, exc_class: type[Exception] | list[type[Exception]]):
+    def exception_handler(
+        self,
+        exc_class: type[Exception] | list[type[Exception]],
+    ) -> Callable[[AnyCallableT], AnyCallableT]:
         """
         A decorator function that registers a handler for one or more exception types.
         Parameters
@@ -50,7 +55,7 @@ class ExceptionHandlerManager:
             A decorator function that registers the exception handler.
         """
 
-        def register_exception_handler(func: Callable):
+        def register_exception_handler(func: AnyCallableT) -> AnyCallableT:
             if isinstance(exc_class, list):
                 for exp in exc_class:
                     self._exception_handlers[exp] = func

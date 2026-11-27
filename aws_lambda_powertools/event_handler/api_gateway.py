@@ -14,7 +14,7 @@ from functools import partial
 from http import HTTPStatus
 from pathlib import Path
 from re import Match, Pattern
-from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypeVar, cast, overload
 
 from typing_extensions import override
 
@@ -1386,11 +1386,11 @@ class BaseRouter(ABC):
         """Reset the Processed Stack Frames"""
         self.processed_stack_frames.clear()
 
-    def append_context(self, **additional_context):
+    def append_context(self, **additional_context: Any) -> None:
         """Append key=value data as routing context"""
         self.context.update(**additional_context)
 
-    def clear_context(self):
+    def clear_context(self) -> None:
         """Resets routing context"""
         self.context.clear()
 
@@ -3044,12 +3044,21 @@ class ApiGatewayResolver(BaseRouter):
 
             raise
 
-    def not_found(self, func: Callable | None = None):
+    @overload
+    def not_found(self, func: AnyCallableT) -> AnyCallableT: ...
+
+    @overload
+    def not_found(self, func: None = None) -> Callable[[AnyCallableT], AnyCallableT]: ...
+
+    def not_found(self, func: AnyCallableT | None = None) -> Any:
         if func is None:
             return self.exception_handler(NotFoundError)
         return self.exception_handler(NotFoundError)(func)
 
-    def exception_handler(self, exc_class: type[Exception] | list[type[Exception]]):
+    def exception_handler(
+        self,
+        exc_class: type[Exception] | list[type[Exception]],
+    ) -> Callable[[AnyCallableT], AnyCallableT]:
         return self.exception_handler_manager.exception_handler(exc_class=exc_class)
 
     def _lookup_not_found_handler(self) -> Callable | None:
@@ -3254,7 +3263,7 @@ class ApiGatewayResolver(BaseRouter):
 class Router(BaseRouter):
     """Router helper class to allow splitting ApiGatewayResolver into multiple files"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._routes: dict[tuple, Callable] = {}
         self._routes_with_middleware: dict[tuple, list[Callable]] = {}
         self.api_resolver: BaseRouter | None = None
@@ -3373,8 +3382,11 @@ class Router(BaseRouter):
 
         return register_route
 
-    def exception_handler(self, exc_class: type[Exception] | list[type[Exception]]):
-        def register_exception_handler(func: Callable):
+    def exception_handler(
+        self,
+        exc_class: type[Exception] | list[type[Exception]],
+    ) -> Callable[[AnyCallableT], AnyCallableT]:
+        def register_exception_handler(func: AnyCallableT) -> AnyCallableT:
             if isinstance(exc_class, list):
                 for exp in exc_class:
                     self._exception_handlers[exp] = func

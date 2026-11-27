@@ -2038,6 +2038,23 @@ def test_exception_handler_not_found_alt():
     assert result["statusCode"] == 404
 
 
+def test_exception_handler_decorators_return_the_decorated_function():
+    # GIVEN a resolver, a router and an exception handler
+    app = APIGatewayRestResolver()
+    router = Router()
+
+    def handle_error(ex: Exception) -> Response:
+        return Response(status_code=400, content_type=content_types.TEXT_PLAIN, body="error")
+
+    # WHEN registering it with each exception handler decorator
+    # THEN the decorator returns the same function, as its type hints declare
+    assert app.exception_handler(ValueError)(handle_error) is handle_error
+    assert app.exception_handler([KeyError, TypeError])(handle_error) is handle_error
+    assert router.exception_handler(ValueError)(handle_error) is handle_error
+    assert app.not_found(handle_error) is handle_error
+    assert app.not_found()(handle_error) is handle_error
+
+
 def test_catch_all_exception_handler_does_not_hijack_not_found():
     # GIVEN a resolver with a catch-all exception handler, as suggested in the docs
     app = APIGatewayRestResolver()
